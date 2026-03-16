@@ -1,6 +1,7 @@
 package com.majorproject.airbnbApp.controllers;
 
 import com.majorproject.airbnbApp.dtos.booking.BookingDto;
+import com.majorproject.airbnbApp.dtos.hotel.HotelApprovalRequestDto;
 import com.majorproject.airbnbApp.dtos.hotel.HotelDto;
 import com.majorproject.airbnbApp.dtos.hotel.HotelReportDto;
 import com.majorproject.airbnbApp.services.BookingService;
@@ -90,11 +91,8 @@ public class HotelController {
             description = "Activates the specified hotel, making it available for bookings"
     )
     @PatchMapping("/{id}")
-    public ResponseEntity<Void> activateHotel(@PathVariable Long id) {
-        log.info("Received request to activate hotel with ID: {}", id);
-        hotelService.activateHotel(id);
-        log.info("Hotel with ID: {} activated successfully", id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<HotelApprovalRequestDto> activateHotel(@PathVariable Long id) {
+        return ResponseEntity.ok(hotelService.activateHotel(id));
     }
 
     @Operation(

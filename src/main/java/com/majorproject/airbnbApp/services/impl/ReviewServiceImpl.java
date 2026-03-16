@@ -12,7 +12,6 @@ import com.majorproject.airbnbApp.services.ReviewService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
@@ -29,20 +28,36 @@ import static com.majorproject.airbnbApp.utils.AppUtils.getCurrentUser;
 public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
-    private final HotelRepository hotelRepository;
+    private final HotelRepository  hotelRepository;
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // WHY @CachePut was removed:
+    //
+    // @CachePut(value="review", key="#reviewId") was caching a ReviewResponseDto
+    // under key "review::123". But getReviewsForHotel caches a List<ReviewResponseDto>
+    // under "hotelReviews::5". These are different cache regions — the @CachePut
+    // never actually helped any read path, and caused confusion.
+    //
+    // Only cache what the READ methods actually read:
+    //   "hotelReviews"      → List<ReviewResponseDto> keyed by hotelId
+    //   "hotelReviewSummary"→ HotelReviewSummaryDto   keyed by hotelId
+    //
+    // Both are plain POJOs/DTOs — safe to serialize to Redis.
+    // JPA entities (@Entity) are NEVER cached — they contain Hibernate proxies.
+    // ─────────────────────────────────────────────────────────────────────────
 
     @Override
     @Transactional
     @Caching(evict = {
-            @CacheEvict(value = "hotelReviews", key = "#hotelId"),          // invalidate list cache
-            @CacheEvict(value = "hotelReviewSummary", key = "#hotelId")     // invalidate summary cache
+            @CacheEvict(value = "hotelReviews",       key = "#hotelId"),
+            @CacheEvict(value = "hotelReviewSummary", key = "#hotelId")
     })
     public ReviewResponseDto addReview(Long hotelId, ReviewRequestDto dto) {
-        log.info("Adding review for hotelId: {}, cache evicted", hotelId);
+        log.info("Adding review for hotelId={}", hotelId);
         User currentUser = getCurrentUser();
 
         Hotel hotel = hotelRepository.findById(hotelId)
-                .orElseThrow(() -> new RuntimeException("Hotel not found with id: " + hotelId));
+                .orElseThrow(() -> new RuntimeException("Hotel not found: " + hotelId));
 
         Review review = new Review();
         review.setHotel(hotel);
@@ -50,30 +65,26 @@ public class ReviewServiceImpl implements ReviewService {
         review.setRating(dto.getRating());
         review.setComment(dto.getComment());
 
-        return mapToDto(reviewRepository.save(review));
+        ReviewResponseDto result = mapToDto(reviewRepository.save(review));
+        log.info("Review added id={} for hotelId={}", result.getId(), hotelId);
+        return result;
     }
 
     @Override
     @Transactional
-    @Caching(
-            put = {
-                    @CachePut(value = "review", key = "#reviewId")              // update single review cache
-            },
-            evict = {
-                    @CacheEvict(value = "hotelReviews", allEntries = true),     // invalidate all hotel review lists
-                    @CacheEvict(value = "hotelReviewSummary", allEntries = true) // invalidate all summaries (avg changes)
-            }
-    )
+    @Caching(evict = {
+            @CacheEvict(value = "hotelReviews",       allEntries = true),
+            @CacheEvict(value = "hotelReviewSummary", allEntries = true)
+    })
     public ReviewResponseDto updateReview(Long reviewId, ReviewRequestDto dto) {
-        log.info("Updating reviewId: {}, cache updated", reviewId);
+        log.info("Updating reviewId={}", reviewId);
         User currentUser = getCurrentUser();
 
         Review review = reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new RuntimeException("Review not found with id: " + reviewId));
+                .orElseThrow(() -> new RuntimeException("Review not found: " + reviewId));
 
-        if (!review.getUser().getId().equals(currentUser.getId())) {
-            throw new RuntimeException("You are not authorized to update this review.");
-        }
+        if (!review.getUser().getId().equals(currentUser.getId()))
+            throw new RuntimeException("Not authorized to update review: " + reviewId);
 
         review.setRating(dto.getRating());
         review.setComment(dto.getComment());
@@ -84,33 +95,34 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional
     @Caching(evict = {
-            @CacheEvict(value = "review", key = "#reviewId"),               // remove single review from cache
-            @CacheEvict(value = "hotelReviews", allEntries = true),         // invalidate all hotel review lists
-            @CacheEvict(value = "hotelReviewSummary", allEntries = true)    // invalidate all summaries (avg changes)
+            @CacheEvict(value = "hotelReviews",       allEntries = true),
+            @CacheEvict(value = "hotelReviewSummary", allEntries = true)
     })
     public void deleteReview(Long reviewId) {
-        log.info("Deleting reviewId: {}, cache evicted", reviewId);
+        log.info("Deleting reviewId={}", reviewId);
         User currentUser = getCurrentUser();
 
         Review review = reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new RuntimeException("Review not found with id: " + reviewId));
+                .orElseThrow(() -> new RuntimeException("Review not found: " + reviewId));
 
-        boolean isAuthor = review.getUser().getId().equals(currentUser.getId());
+        boolean isAuthor     = review.getUser().getId().equals(currentUser.getId());
         boolean isHotelOwner = review.getHotel().getOwner().getId().equals(currentUser.getId());
 
-        if (!isAuthor && !isHotelOwner) {
-            throw new RuntimeException("You are not authorized to delete this review.");
-        }
+        if (!isAuthor && !isHotelOwner)
+            throw new RuntimeException("Not authorized to delete review: " + reviewId);
 
         reviewRepository.delete(review);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // READ — caches List<ReviewResponseDto> (plain DTO, safe for Redis)
+    // ─────────────────────────────────────────────────────────────────────────
     @Override
-    @Cacheable(value = "hotelReviews", key = "#hotelId")               // cache list per hotelId
+    @Cacheable(value = "hotelReviews", key = "#hotelId")
     public List<ReviewResponseDto> getReviewsForHotel(Long hotelId) {
-        log.info("Fetching reviews from DB for hotelId: {} (cache miss)", hotelId);
+        log.info("Cache miss — fetching reviews from DB for hotelId={}", hotelId);
         hotelRepository.findById(hotelId)
-                .orElseThrow(() -> new RuntimeException("Hotel not found with id: " + hotelId));
+                .orElseThrow(() -> new RuntimeException("Hotel not found: " + hotelId));
 
         return reviewRepository.findByHotelId(hotelId)
                 .stream()
@@ -118,16 +130,28 @@ public class ReviewServiceImpl implements ReviewService {
                 .collect(Collectors.toList());
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // READ — caches HotelReviewSummaryDto (plain DTO, safe for Redis)
+    //
+    // FIX: call reviewRepository directly instead of calling getReviewsForHotel().
+    // Calling a @Cacheable method from within the same bean bypasses the proxy —
+    // the cache is skipped and a fresh DB call is made every time.
+    // ─────────────────────────────────────────────────────────────────────────
     @Override
-    @Cacheable(value = "hotelReviewSummary", key = "#hotelId")         // cache summary per hotelId
+    @Cacheable(value = "hotelReviewSummary", key = "#hotelId")
     public HotelReviewSummaryDto getHotelReviewSummary(Long hotelId) {
-        log.info("Fetching review summary from DB for hotelId: {} (cache miss)", hotelId);
+        log.info("Cache miss — fetching review summary from DB for hotelId={}", hotelId);
         Hotel hotel = hotelRepository.findById(hotelId)
-                .orElseThrow(() -> new RuntimeException("Hotel not found with id: " + hotelId));
+                .orElseThrow(() -> new RuntimeException("Hotel not found: " + hotelId));
 
-        Double avg = reviewRepository.findAverageRatingByHotelId(hotelId);
-        Long count = reviewRepository.countByHotelId(hotelId);
-        List<ReviewResponseDto> reviews = getReviewsForHotel(hotelId);
+        Double avg   = reviewRepository.findAverageRatingByHotelId(hotelId);
+        Long   count = reviewRepository.countByHotelId(hotelId);
+
+        // ✅ Query DB directly — don't call this.getReviewsForHotel() (proxy bypass)
+        List<ReviewResponseDto> reviews = reviewRepository.findByHotelId(hotelId)
+                .stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
 
         HotelReviewSummaryDto summary = new HotelReviewSummaryDto();
         summary.setHotelId(hotel.getId());

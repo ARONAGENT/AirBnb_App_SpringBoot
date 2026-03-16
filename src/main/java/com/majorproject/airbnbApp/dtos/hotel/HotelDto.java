@@ -1,6 +1,7 @@
 package com.majorproject.airbnbApp.dtos.hotel;
 
 import com.majorproject.airbnbApp.entities.HotelContactInfo;
+import com.majorproject.airbnbApp.entities.enums.HotelStatus;
 import jakarta.validation.constraints.AssertFalse;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,6 +25,9 @@ public class HotelDto implements Serializable {
     private String[] amenities;
     private HotelContactInfo contactInfo;
 
-    @AssertFalse(message = "Initially isActive must be false when creating a new Hotel")
-    private Boolean Active;
+    // policy is optional at creation — manager fills it before submitting for approval
+    private HotelPolicyDto policy;
+
+    // read-only — always set by server, never by client
+    private HotelStatus status;
 }

@@ -23,5 +23,9 @@ public interface BookingRepository extends JpaRepository<Booking,Long> {
     List<Booking> findByUser(User user);
     List<Booking> findByBookingStatus(BookingStatus bookingStatus);
 
+    List<Booking> findTop5ByUserOrderByCreatedAtDesc(User user);
+
+    List<Booking> findByUserOrderByCreatedAtDesc(User user);
+
     long countByUserIdAndBookingStatus(Long userId, BookingStatus bookingStatus);
 }

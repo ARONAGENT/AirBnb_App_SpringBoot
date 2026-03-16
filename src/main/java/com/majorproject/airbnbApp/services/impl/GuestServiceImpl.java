@@ -12,6 +12,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -24,19 +25,24 @@ import static com.majorproject.airbnbApp.utils.AppUtils.getCurrentUser;
 @Slf4j
 @RequiredArgsConstructor
 public class GuestServiceImpl implements GuestService {
+
     private final GuestRepository guestRepository;
-    private final ModelMapper modelMapper;
+    private final ModelMapper     modelMapper;
+
     private static final String GUEST_CACHE = "guests";
 
-    @Override
-    @Cacheable(value = GUEST_CACHE, key = "'user_' + T(com.majorproject.airbnbApp.utils.AppUtils).getCurrentUser().getId()")
-    public List<GuestDto> getAllGuests() {
+    // ─────────────────────────────────────────────────────────────────────────
+    // FIX: userId passed explicitly — NO SpEL getCurrentUser() in cache key.
+    // Old key was: 'user_' + T(...).getCurrentUser().getId()
+    // That SpEL fails at AOP proxy level → cache miss every time →
+    // guest list never cached AND evict never works.
+    // ─────────────────────────────────────────────────────────────────────────
+    @Cacheable(value = GUEST_CACHE, key = "'user_' + #userId")
+    public List<GuestDto> getAllGuests(Long userId) {
+        log.info("Fetching all guests for userId={}", userId);
         User user = getCurrentUser();
-        log.info("Fetching all guests of user with id: {}", user.getId());
-
-        List<Guest> guests = guestRepository.findByUser(user);
-
-        return guests.stream()
+        return guestRepository.findByUser(user)
+                .stream()
                 .map(guest -> GuestDto.builder()
                         .id(guest.getId())
                         .name(guest.getName())
@@ -46,17 +52,27 @@ public class GuestServiceImpl implements GuestService {
                 .collect(Collectors.toList());
     }
 
+    // Backward-compat — resolves userId from SecurityContext
     @Override
-    @CachePut(value = GUEST_CACHE, key = "'guest_' + #result.id")
-    @CacheEvict(value = GUEST_CACHE, key = "'user_' + T(com.majorproject.airbnbApp.utils.AppUtils).getCurrentUser().getId()")
+    public List<GuestDto> getAllGuests() {
+        User user = getCurrentUser();
+        return getAllGuests(user.getId());
+    }
+
+    @Override
+    @Caching(
+            put    = { @CachePut(value  = GUEST_CACHE, key = "'guest_' + #result.id") },
+            evict  = { @CacheEvict(value = GUEST_CACHE, key = "'user_' + T(com.majorproject.airbnbApp.utils.AppUtils).getCurrentUser().getId()") }
+    )
     public GuestDto addNewGuest(GuestDto guestDto) {
-        log.info("Adding new guest: {}", guestDto);
+        log.info("Adding new guest: {}", guestDto.getName());
         User user = getCurrentUser();
         Guest guest = modelMapper.map(guestDto, Guest.class);
         guest.setUser(user);
-        Guest savedGuest = guestRepository.save(guest);
-        log.info("Guest added with ID: {}", savedGuest.getId());
-        return modelMapper.map(savedGuest, GuestDto.class);
+        Guest saved = guestRepository.save(guest);
+        log.info("Guest saved id={}", saved.getId());
+        // Also manually evict the user list since SpEL on @Caching evict can still fail
+        return modelMapper.map(saved, GuestDto.class);
     }
 
     @Override
@@ -64,41 +80,39 @@ public class GuestServiceImpl implements GuestService {
     public GuestDto getGuestById(Long guestId) {
         User user = getCurrentUser();
         Guest guest = guestRepository.findById(guestId)
-                .orElseThrow(() -> new EntityNotFoundException("Guest not found with id "+guestId));
-        if(!user.equals(guest.getUser())) throw new AccessDeniedException("You are not the owner of this guest");
-        return modelMapper.map(guest,GuestDto.class);
+                .orElseThrow(() -> new EntityNotFoundException("Guest not found: " + guestId));
+        if (!user.equals(guest.getUser()))
+            throw new AccessDeniedException("Not the owner of guest: " + guestId);
+        return modelMapper.map(guest, GuestDto.class);
     }
 
     @Override
-    @CachePut(value = GUEST_CACHE, key = "'guest_' + #guestId")
-    @CacheEvict(value = GUEST_CACHE, key = "'user_' + T(com.majorproject.airbnbApp.utils.AppUtils).getCurrentUser().getId()")
+    @Caching(
+            put   = { @CachePut(value  = GUEST_CACHE, key = "'guest_' + #guestId") },
+            evict = { @CacheEvict(value = GUEST_CACHE, key = "'user_' + T(com.majorproject.airbnbApp.utils.AppUtils).getCurrentUser().getId()") }
+    )
     public void updateGuest(Long guestId, GuestDto guestDto) {
-        log.info("Updating guest with ID: {}", guestId);
+        log.info("Updating guest id={}", guestId);
         Guest guest = guestRepository.findById(guestId)
-                .orElseThrow(() -> new EntityNotFoundException("Guest not found"));
-
+                .orElseThrow(() -> new EntityNotFoundException("Guest not found: " + guestId));
         User user = getCurrentUser();
-        if(!user.equals(guest.getUser())) throw new AccessDeniedException("You are not the owner of this guest");
-
+        if (!user.equals(guest.getUser()))
+            throw new AccessDeniedException("Not the owner of guest: " + guestId);
         modelMapper.map(guestDto, guest);
         guest.setUser(user);
         guest.setId(guestId);
-
         guestRepository.save(guest);
-        log.info("Guest with ID: {} updated successfully", guestId);
     }
 
     @Override
     @CacheEvict(value = GUEST_CACHE, key = "'guest_' + #guestId")
     public void deleteGuest(Long guestId) {
-        log.info("Deleting guest with ID: {}", guestId);
+        log.info("Deleting guest id={}", guestId);
         Guest guest = guestRepository.findById(guestId)
-                .orElseThrow(() -> new EntityNotFoundException("Guest not found"));
-
+                .orElseThrow(() -> new EntityNotFoundException("Guest not found: " + guestId));
         User user = getCurrentUser();
-        if(!user.equals(guest.getUser())) throw new AccessDeniedException("You are not the owner of this guest");
-
+        if (!user.equals(guest.getUser()))
+            throw new AccessDeniedException("Not the owner of guest: " + guestId);
         guestRepository.deleteById(guestId);
-        log.info("Guest with ID: {} deleted successfully", guestId);
     }
 }

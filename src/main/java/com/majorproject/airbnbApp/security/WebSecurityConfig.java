@@ -42,7 +42,8 @@ public class WebSecurityConfig {
                 .sessionManagement(sessionConfig -> sessionConfig.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/webhook/payment").permitAll()  // ⭐ ADD THIS
+                        .requestMatchers("/webhook/payment").permitAll()
+                        .requestMatchers("/superUser/**").hasRole("SUPER_USER")   // ✅ NEW// ⭐ ADD THIS
                         .requestMatchers("/admin/**").hasRole("HOTEL_MANAGER")
                         .requestMatchers("/bookings/**").authenticated()
                         .requestMatchers("/users/**").authenticated()

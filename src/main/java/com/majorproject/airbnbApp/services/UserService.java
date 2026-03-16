@@ -8,7 +8,8 @@ public interface UserService {
 
     User getUserById(Long id);
 
-    void updateProfile(ProfileUpdateRequestDto profileUpdateRequestDto);
+    // userId passed explicitly — avoids SpEL/SecurityContext issues in @Cacheable
+    UserDto getMyProfile(Long userId);
 
-    UserDto getMyProfile();
+    void updateProfile(Long userId, ProfileUpdateRequestDto dto);
 }

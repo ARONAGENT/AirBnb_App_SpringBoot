@@ -49,7 +49,7 @@ public class RoomServiceImpl implements RoomService {
         room.setHotel(hotel);
         room = roomRepository.save(room);
 
-        if (hotel.getActive()) {
+        if (hotel.isActive()) {
             inventoryService.initializedRoomForAYear(room);
         }
 

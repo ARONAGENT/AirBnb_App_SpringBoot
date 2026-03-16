@@ -1,6 +1,7 @@
 package com.majorproject.airbnbApp.dtos.hotel;
 
 import com.majorproject.airbnbApp.entities.Hotel;
+import com.majorproject.airbnbApp.entities.enums.HotelStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,6 +26,6 @@ public class HotelPriceDto implements Serializable {
         this.hotel.setPhotos(hotel.getPhotos());
         this.hotel.setAmenities(hotel.getAmenities());
         this.hotel.setContactInfo(hotel.getContactInfo());
-        this.hotel.setActive(hotel.getActive());
+        this.hotel.setStatus(HotelStatus.ACTIVE);
     }
 }

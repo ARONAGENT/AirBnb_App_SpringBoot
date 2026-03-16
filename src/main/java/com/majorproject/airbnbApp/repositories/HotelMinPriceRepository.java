@@ -13,19 +13,20 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+
 @Repository
-public interface HotelMinPriceRepository extends JpaRepository<HotelMinPrice,Long> {
+public interface HotelMinPriceRepository extends JpaRepository<HotelMinPrice, Long> {
 
     @Query(value = """
-    SELECT h.id, h.name, h.city, h.photos, h.amenities, h.active,
+    SELECT h.id, h.name, h.city, h.photos, h.amenities, h.status,
            AVG(hmp.price) as avg_price
     FROM hotel_min_price hmp
     JOIN hotel h ON h.id = hmp.hotel_id
     WHERE (:city IS NULL OR h.city = :city)
         AND (:startDate IS NULL OR hmp.date >= CAST(:startDate AS date))
         AND (:endDate IS NULL OR hmp.date <= CAST(:endDate AS date))
-        AND h.active = true
-    GROUP BY h.id, h.name, h.city, h.photos, h.amenities, h.active
+        AND h.status = 'ACTIVE'
+    GROUP BY h.id, h.name, h.city, h.photos, h.amenities, h.status
     HAVING (:startDate IS NULL OR COUNT(hmp.date) >= :dateCount)
     """,
             countQuery = """
@@ -35,7 +36,7 @@ public interface HotelMinPriceRepository extends JpaRepository<HotelMinPrice,Lon
     WHERE (:city IS NULL OR h.city = :city)
         AND (:startDate IS NULL OR hmp.date >= CAST(:startDate AS date))
         AND (:endDate IS NULL OR hmp.date <= CAST(:endDate AS date))
-        AND h.active = true
+        AND h.status = 'ACTIVE'
     """,
             nativeQuery = true)
     Page<HotelPriceProjection> findHotelsWithAvailableInventory(

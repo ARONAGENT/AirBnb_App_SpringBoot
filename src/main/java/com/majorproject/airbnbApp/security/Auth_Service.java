@@ -4,9 +4,11 @@ import com.majorproject.airbnbApp.dtos.auth.LoginDto;
 import com.majorproject.airbnbApp.dtos.auth.SignUpRequestDto;
 import com.majorproject.airbnbApp.dtos.user.UserDto;
 import com.majorproject.airbnbApp.entities.User;
+import com.majorproject.airbnbApp.entities.enums.ActivityType;
 import com.majorproject.airbnbApp.entities.enums.Role;
 import com.majorproject.airbnbApp.exceptions.ResourceNotFoundException;
 import com.majorproject.airbnbApp.repositories.UserRepository;
+import com.majorproject.airbnbApp.services.impl.UserActivityLogService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -26,6 +28,8 @@ public class Auth_Service {
     private final PasswordEncoder passwordEncoder;
     private final JWT_Service jwtService;
     private final AuthenticationManager authenticationManager;
+    private final UserActivityLogService activityLogService; // ← add this
+
 
     public UserDto signUp(SignUpRequestDto signUpRequestDto) {
 
@@ -38,8 +42,10 @@ public class Auth_Service {
         User newUser = modelMapper.map(signUpRequestDto, User.class);
         newUser.setRoles(Set.of(Role.GUEST));
         newUser.setPassword(passwordEncoder.encode(signUpRequestDto.getPassword()));
+        newUser.setActive(true);  // ← always set this explicitly
         newUser = userRepository.save(newUser);
 
+        activityLogService.log(newUser, ActivityType.LOGIN, "Account created");
         return modelMapper.map(newUser, UserDto.class);
     }
 
@@ -49,6 +55,8 @@ public class Auth_Service {
         ));
 
         User user = (User) authentication.getPrincipal();
+
+        activityLogService.log(user, ActivityType.LOGIN, "User logged in");
 
         String[] arr = new String[2];
         arr[0] = jwtService.generateAccessToken(user);

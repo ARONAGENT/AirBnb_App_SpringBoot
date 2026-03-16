@@ -1,6 +1,7 @@
 package com.majorproject.airbnbApp.entities;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(
         name = "hotel_pricing_strategy",
         uniqueConstraints = @UniqueConstraint(columnNames = {"hotel_id", "pricing_strategy_id"})

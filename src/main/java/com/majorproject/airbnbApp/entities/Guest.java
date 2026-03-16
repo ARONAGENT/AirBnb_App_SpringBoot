@@ -2,14 +2,16 @@ package com.majorproject.airbnbApp.entities;
 
 import com.majorproject.airbnbApp.entities.enums.Gender;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.Set;
 
 @Getter
 @Setter
 @Entity
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Guest {
 
     @Id

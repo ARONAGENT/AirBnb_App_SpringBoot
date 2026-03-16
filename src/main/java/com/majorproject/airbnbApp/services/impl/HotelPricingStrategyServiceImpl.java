@@ -1,10 +1,8 @@
 package com.majorproject.airbnbApp.services.impl;
 
-import com.majorproject.airbnbApp.dtos.strategyDto.CustomStrategyRequestDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.HolidayRequestDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.HotelStrategyUpdateDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.PricingStrategyResponseDto;
+import com.majorproject.airbnbApp.dtos.strategyDto.*;
 import com.majorproject.airbnbApp.entities.*;
+import com.majorproject.airbnbApp.entities.enums.HotelStatus;
 import com.majorproject.airbnbApp.exceptions.ResourceNotFoundException;
 import com.majorproject.airbnbApp.exceptions.UnAuthorisedException;
 import com.majorproject.airbnbApp.repositories.*;
@@ -29,6 +27,7 @@ public class HotelPricingStrategyServiceImpl implements HotelPricingStrategyServ
     private final HotelPricingStrategyRepository hotelPricingStrategyRepository;
     private final HotelRepository hotelRepository;
     private final HolidayRepository holidayRepository;
+    private final HotelMinPriceRepository hotelMinPriceRepository;
 
     // ── 1. Manager creates a custom strategy ─────────────────────────────
     @Override
@@ -85,7 +84,7 @@ public class HotelPricingStrategyServiceImpl implements HotelPricingStrategyServ
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with id: " + hotelId));
 
-        if (!Boolean.TRUE.equals(hotel.getActive())) {
+        if (!Boolean.TRUE.equals(hotel.getStatus()== HotelStatus.ACTIVE)) {
             throw new IllegalStateException(
                     "Hotel '" + hotel.getName() + "' is not activated yet. " +
                             "Please activate the hotel first to initialize inventory before applying pricing strategies."
@@ -148,7 +147,7 @@ public class HotelPricingStrategyServiceImpl implements HotelPricingStrategyServ
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with id: " + hotelId));
 
         // ✅ NEW: Only return strategies for active hotels
-        if (!Boolean.TRUE.equals(hotel.getActive())) {
+        if (!Boolean.TRUE.equals(hotel.isActive())) {
             throw new IllegalStateException(
                     "Hotel '" + hotel.getName() + "' is not activated yet. Activate it first."
             );
@@ -180,6 +179,52 @@ public class HotelPricingStrategyServiceImpl implements HotelPricingStrategyServ
         holiday.setIsHoliday(dto.getIsHoliday() != null ? dto.getIsHoliday() : true);
         return holidayRepository.save(holiday);
     }
+
+    @Override
+    public List<HotelMinPriceDto> getHotelMinPrices(Long roomId) {
+
+        Hotel hotel = hotelRepository.findById(roomId)
+                .orElseThrow(() -> new ResourceNotFoundException("room not found: " + roomId));
+
+        verifyHotelActive(roomId);
+
+        List<HotelMinPrice> hotelMinPrices =
+                hotelMinPriceRepository.findByHotelOrderByDateAsc(hotel);
+
+        return hotelMinPrices.stream()
+                .map(this::convertToDTO)
+                .toList();
+    }
+
+    private HotelMinPriceDto convertToDTO(HotelMinPrice entity) {
+
+        HotelMinPriceDto dto = new HotelMinPriceDto();
+
+        dto.setId(entity.getId());
+        dto.setRoomId(entity.getHotel().getId());
+        dto.setDate(entity.getDate());
+        dto.setPrice(entity.getPrice());
+        dto.setCreatedAt(entity.getCreatedAt());
+        dto.setUpdatedAt(entity.getUpdatedAt());
+
+        return dto;
+    }
+
+    private void verifyHotelActive(Long hotelId) {
+
+        Hotel hotel = hotelRepository.findById(hotelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with id: " + hotelId));
+
+        if (!Boolean.TRUE.equals(hotel.isActive())) {
+            throw new IllegalStateException(
+                    "Hotel is not activated yet. Activate it first to initialize 365-day inventory " +
+                            "before applying pricing strategies."
+            );
+        }
+    }
+
+
+
 
     // ── Helper ────────────────────────────────────────────────────────────
     private PricingStrategyResponseDto toResponseDto(PricingStrategy s) {

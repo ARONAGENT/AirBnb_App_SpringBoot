@@ -8,4 +8,6 @@ import java.util.List;
 
 public interface GuestRepository extends JpaRepository<Guest,Long> {
     List<Guest> findByUser(User user);
+
+    long countByUser(User user);
 }

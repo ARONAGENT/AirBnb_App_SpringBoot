@@ -104,7 +104,7 @@ public class InventoryServiceImpl implements InventoryService {
             hotelDto.setCity(row.getCity());
             hotelDto.setPhotos(row.getPhotos());
             hotelDto.setAmenities(row.getAmenities());
-            hotelDto.setActive(row.getActive());
+            hotelDto.setStatus(row.getActive());
             return new HotelPriceDto(hotelDto, row.getAvgPrice());
         });
     }

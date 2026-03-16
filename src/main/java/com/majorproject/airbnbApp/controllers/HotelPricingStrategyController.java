@@ -1,10 +1,7 @@
 package com.majorproject.airbnbApp.controllers;
 
 import com.majorproject.airbnbApp.dtos.MessageDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.CustomStrategyRequestDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.HolidayRequestDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.HotelStrategyUpdateDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.PricingStrategyResponseDto;
+import com.majorproject.airbnbApp.dtos.strategyDto.*;
 import com.majorproject.airbnbApp.entities.Holiday;
 import com.majorproject.airbnbApp.entities.Hotel;
 import com.majorproject.airbnbApp.entities.HotelMinPrice;
@@ -111,16 +108,16 @@ public class HotelPricingStrategyController {
     }
 
     // GET /admin/hotels/{hotelId}/min-prices  ← NEW: for the 90-day chart
+    @GetMapping("/hotels/{roomId}/min-prices")
     @Operation(
             summary = "Get Hotel Minimum Prices",
             description = "Returns the minimum room prices for a hotel across upcoming dates. Used for pricing charts or analytics."
     )
-    @GetMapping("/hotels/{hotelId}/min-prices")
-    public ResponseEntity<List<HotelMinPrice>> getMinPrices(@PathVariable Long hotelId) {
-        Hotel hotel = hotelRepository.findById(hotelId)
-                .orElseThrow(() -> new ResourceNotFoundException("Hotel not found: " + hotelId));
-        verifyHotelActive(hotelId);   // ✅ NEW
-        return ResponseEntity.ok(hotelMinPriceRepository.findByHotelOrderByDateAsc(hotel));
+    public ResponseEntity<List<HotelMinPriceDto>> getMinPrices(@PathVariable Long roomId) {
+
+        return ResponseEntity.ok(
+                hotelPricingStrategyService.getHotelMinPrices(roomId)
+        );
     }
 
     // POST /admin/holidays
@@ -146,7 +143,7 @@ public class HotelPricingStrategyController {
     private void verifyHotelActive(Long hotelId) {
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with id: " + hotelId));
-        if (!Boolean.TRUE.equals(hotel.getActive())) {
+        if (!Boolean.TRUE.equals(hotel.isActive())) {
             throw new IllegalStateException(
                     "Hotel is not activated yet. Activate it first to initialize 365-day inventory " +
                             "before applying pricing strategies."

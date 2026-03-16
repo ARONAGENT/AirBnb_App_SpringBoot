@@ -10,7 +10,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface BookingService {
-
     BookingDto initializedBooking(BookingRequest bookingRequest);
 
     BookingDto addGuests(Long bookingId, List<Long> guestIdList);
@@ -21,13 +20,13 @@ public interface BookingService {
 
     void cancelBooking(Long bookingId);
 
-    List<BookingDto> getAllBookingsByHotelId(Long hotelId);
-
-    HotelReportDto getHotelReport(Long hotelId, LocalDate startDate, LocalDate endDate);
-
     List<BookingDto> getMyBookings();
 
     BookingDto getMyBookingsById(Long id);
 
     BookingStatus getBookingStatus(Long bookingId);
+
+    List<BookingDto> getAllBookingsByHotelId(Long hotelId);
+
+    HotelReportDto getHotelReport(Long hotelId, LocalDate startDate, LocalDate endDate);
 }

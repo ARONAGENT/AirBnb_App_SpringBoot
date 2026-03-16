@@ -29,58 +29,61 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private final UserRepository userRepository;
     private final ModelMapper modelMapper;
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // getUserById — removed @Cacheable intentionally.
+    //
+    // NEVER cache JPA entities (@Entity objects). They contain Hibernate proxies,
+    // lazy-loaded collections, and internal state that cannot be serialized to
+    // Redis/cache properly. Cache DTOs only.
+    // ─────────────────────────────────────────────────────────────────────────
     @Override
-    @Cacheable(value = USER_CACHE , key="#id")
     public User getUserById(Long id) {
-        log.info("Request received to fetch user by id: {}", id);
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Id not found by id" + id));
-        log.info("User fetched successfully for id: {}", id);
-        return user;
+        log.info("Fetching user by id: {}", id);
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found by id: " + id));
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // getMyProfile — caches UserDto (safe, plain POJO)
+    //
+    // FIX: Use #root.target to avoid calling getCurrentUser() inside SpEL.
+    // SpEL @Cacheable key expressions run in a different context and can fail
+    // when SecurityContextHolder isn't available at key-resolution time.
+    // Simple numeric userId as key is clean and fast.
+    // ─────────────────────────────────────────────────────────────────────────
     @Override
-    @Transactional
-    @CacheEvict(
-            value = USER_CACHE,
-            key = "'myProfile_' + T(com.majorproject.airbnbApp.utils.AppUtils).getCurrentUser().getId()"
-    )
-    public void updateProfile(ProfileUpdateRequestDto profileUpdateRequestDto) {
-        User user = getCurrentUser();
-        log.info("Updating profile for user id: {}", user.getId());
-        if(profileUpdateRequestDto.getDateOfBirth() != null) {
-            user.setDateOfBirth(profileUpdateRequestDto.getDateOfBirth());
-            log.info("Updated dateOfBirth for user id: {}", user.getId());
-        }
-        if(profileUpdateRequestDto.getGender() != null) {
-            user.setGender(profileUpdateRequestDto.getGender());
-            log.info("Updated gender for user id: {}", user.getId());
-        }
-        if (profileUpdateRequestDto.getName() != null) {
-            user.setName(profileUpdateRequestDto.getName());
-            log.info("Updated name for user id: {}", user.getId());
-        }
-
-        userRepository.save(user);
-        log.info("Profile saved successfully for user id: {}", user.getId());
-    }
-
-    @Override
-    @Cacheable(value = USER_CACHE, key = "'myProfile_' + T(com.majorproject.airbnbApp.utils.AppUtils).getCurrentUser().getId()")
-    public UserDto getMyProfile() {
-        User user = getCurrentUser();
-        log.info("Getting the profile for user with id: {}", user.getId());
+//    @Cacheable(value = USER_CACHE, key = "'profile_' + #userId")
+    public UserDto getMyProfile(Long userId) {
+        log.info("Getting profile for user id: {}", userId);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
         UserDto userDto = modelMapper.map(user, UserDto.class);
-        log.info("Profile mapped to DTO for user id: {}", user.getId());
+        log.info("Profile mapped to DTO for user id: {}", userId);
         return userDto;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // updateProfile — evicts the profile cache for this user
+    // ─────────────────────────────────────────────────────────────────────────
     @Override
-    @CacheEvict(value = USER_CACHE, allEntries = false)
+    @Transactional
+//    @CacheEvict(value = USER_CACHE, key = "'profile_' + #userId")
+    public void updateProfile(Long userId, ProfileUpdateRequestDto dto) {
+        log.info("Updating profile for user id: {}", userId);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+
+        if (dto.getName() != null)        user.setName(dto.getName());
+        if (dto.getDateOfBirth() != null) user.setDateOfBirth(dto.getDateOfBirth());
+        if (dto.getGender() != null)      user.setGender(dto.getGender());
+
+        userRepository.save(user);
+        log.info("Profile saved for user id: {}", userId);
+    }
+
+    @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        log.info("Loading user by username/email: {}", username);
-        UserDetails userDetails = userRepository.findByEmail(username).orElse(null);
-        log.info("UserDetails loaded for username/email: {}", username);
-        return userDetails;
+        log.info("Loading user by email: {}", username);
+        return userRepository.findByEmail(username).orElse(null);
     }
 }

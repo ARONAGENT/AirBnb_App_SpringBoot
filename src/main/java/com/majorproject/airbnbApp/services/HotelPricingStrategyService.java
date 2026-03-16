@@ -1,9 +1,6 @@
 package com.majorproject.airbnbApp.services;
 
-import com.majorproject.airbnbApp.dtos.strategyDto.CustomStrategyRequestDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.HolidayRequestDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.HotelStrategyUpdateDto;
-import com.majorproject.airbnbApp.dtos.strategyDto.PricingStrategyResponseDto;
+import com.majorproject.airbnbApp.dtos.strategyDto.*;
 import com.majorproject.airbnbApp.entities.Holiday;
 
 import java.util.List;
@@ -20,4 +17,6 @@ public interface HotelPricingStrategyService {
     List<PricingStrategyResponseDto> getHotelStrategies(Long hotelId);
 
     Holiday saveHoliday(HolidayRequestDto dto);
+
+     List<HotelMinPriceDto> getHotelMinPrices(Long hotelId);
 }
