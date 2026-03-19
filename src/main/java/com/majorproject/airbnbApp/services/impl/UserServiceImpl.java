@@ -3,6 +3,7 @@ package com.majorproject.airbnbApp.services.impl;
 import com.majorproject.airbnbApp.dtos.user.ProfileUpdateRequestDto;
 import com.majorproject.airbnbApp.dtos.user.UserDto;
 import com.majorproject.airbnbApp.entities.User;
+import com.majorproject.airbnbApp.entities.enums.ActivityType;
 import com.majorproject.airbnbApp.exceptions.ResourceNotFoundException;
 import com.majorproject.airbnbApp.repositories.UserRepository;
 import com.majorproject.airbnbApp.services.UserService;
@@ -28,6 +29,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     private final UserRepository userRepository;
     private final ModelMapper modelMapper;
+    private final UserActivityLogService userActivityLogService;
 
     // ─────────────────────────────────────────────────────────────────────────
     // getUserById — removed @Cacheable intentionally.
@@ -79,6 +81,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         userRepository.save(user);
         log.info("Profile saved for user id: {}", userId);
+        userActivityLogService.log(
+                user,
+                ActivityType.PROFILE_UPDATED,
+                "Profile Updated | UserId: " + user.getId() +
+                        " | Name: " + user.getName() +
+                        (dto.getDateOfBirth() != null ? " | DOB Updated" : "") +
+                        (dto.getGender() != null ? " | Gender Updated to: " + user.getGender() : "")
+        );
     }
 
     @Override

@@ -6,6 +6,7 @@ import com.majorproject.airbnbApp.dtos.Reviews.ReviewResponseDto;
 import com.majorproject.airbnbApp.entities.Hotel;
 import com.majorproject.airbnbApp.entities.Review;
 import com.majorproject.airbnbApp.entities.User;
+import com.majorproject.airbnbApp.entities.enums.ActivityType;
 import com.majorproject.airbnbApp.repositories.HotelRepository;
 import com.majorproject.airbnbApp.repositories.ReviewRepository;
 import com.majorproject.airbnbApp.services.ReviewService;
@@ -29,6 +30,7 @@ public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final HotelRepository  hotelRepository;
+    private final UserActivityLogService userActivityLogService;
 
     // ─────────────────────────────────────────────────────────────────────────
     // WHY @CachePut was removed:
@@ -67,6 +69,15 @@ public class ReviewServiceImpl implements ReviewService {
 
         ReviewResponseDto result = mapToDto(reviewRepository.save(review));
         log.info("Review added id={} for hotelId={}", result.getId(), hotelId);
+        userActivityLogService.log(
+                currentUser,
+                ActivityType.REVIEW_POSTED,
+                "Review Added | ReviewId: " + result.getId() +
+                        " | HotelId: " + hotel.getId() +
+                        " | Hotel Name: " + hotel.getName() +
+                        " | Rating: " + dto.getRating() +
+                        (dto.getComment() != null ? " | Comment: " + dto.getComment() : "")
+        );
         return result;
     }
 
@@ -88,7 +99,15 @@ public class ReviewServiceImpl implements ReviewService {
 
         review.setRating(dto.getRating());
         review.setComment(dto.getComment());
-
+        userActivityLogService.log(
+                currentUser,
+                ActivityType.REVIEW_UPDATED,
+                "Review Updated | ReviewId: " + review.getId() +
+                        " | HotelId: " + review.getHotel().getId() +
+                        " | Hotel Name: " + review.getHotel().getName() +
+                        " | New Rating: " + dto.getRating() +
+                        (dto.getComment() != null ? " | Updated Comment: " + dto.getComment() : "")
+        );
         return mapToDto(reviewRepository.save(review));
     }
 
@@ -110,6 +129,17 @@ public class ReviewServiceImpl implements ReviewService {
 
         if (!isAuthor && !isHotelOwner)
             throw new RuntimeException("Not authorized to delete review: " + reviewId);
+
+        userActivityLogService.log(
+                currentUser,
+                ActivityType.REVIEW_DELETED,
+                "Review Deleted | ReviewId: " + review.getId() +
+                        " | HotelId: " + review.getHotel().getId() +
+                        " | Hotel Name: " + review.getHotel().getName() +
+                        (review.getUser().getId().equals(currentUser.getId())
+                                ? " | Deleted by Author"
+                                : " | Deleted by Hotel Owner")
+        );
 
         reviewRepository.delete(review);
     }

@@ -4,6 +4,7 @@ import com.majorproject.airbnbApp.dtos.roomAndInventory.RoomDto;
 import com.majorproject.airbnbApp.entities.Hotel;
 import com.majorproject.airbnbApp.entities.Room;
 import com.majorproject.airbnbApp.entities.User;
+import com.majorproject.airbnbApp.entities.enums.ActivityType;
 import com.majorproject.airbnbApp.exceptions.ResourceNotFoundException;
 import com.majorproject.airbnbApp.exceptions.UnAuthorisedException;
 import com.majorproject.airbnbApp.repositories.HotelRepository;
@@ -30,7 +31,7 @@ public class RoomServiceImpl implements RoomService {
     private final HotelRepository hotelRepository;
     private final InventoryService inventoryService;
     private final ModelMapper modelMapper;
-
+    private final UserActivityLogService userActivityLogService;
 
     @Override
     public RoomDto createNewRoom(Long hotelId, RoomDto roomDto) {
@@ -55,6 +56,18 @@ public class RoomServiceImpl implements RoomService {
 
         log.info("Room created successfully. Room ID: {}, Hotel ID: {}", room.getId(), hotelId);
 
+        userActivityLogService.log(
+                user,
+                ActivityType.ROOM_CREATED,
+                "Room Created | RoomId: " + room.getId() +
+                        " | Type: " + room.getType() +
+                        " | Price: " + room.getBasePrice() +
+                        " | Capacity: " + room.getCapacity() +
+                        " | Total Count: " + room.getTotalCount() +
+                        " | HotelId: " + hotel.getId() +
+                        " | Hotel Name: " + hotel.getName() +
+                        (hotel.isActive() ? " | Inventory Initialized for 1 year" : " | Hotel not active yet")
+        );
         return modelMapper.map(room, RoomDto.class);
     }
 
@@ -116,6 +129,15 @@ public class RoomServiceImpl implements RoomService {
         roomRepository.deleteById(roomId);
 
         log.info("Room deleted successfully with ID: {}", roomId);
+        userActivityLogService.log(
+                user,
+                ActivityType.ROOM_DELETED,
+                "Room Deleted | RoomId: " + room.getId() +
+                        " | Type: " + room.getType() +
+                        " | HotelId: " + room.getHotel().getId() +
+                        " | Hotel Name: " + room.getHotel().getName() +
+                        " | Inventory Removed"
+        );
     }
 
     /* ============================================================
@@ -143,6 +165,17 @@ public class RoomServiceImpl implements RoomService {
 
         log.info("Room updated successfully. Room ID: {}", roomId);
 
+        userActivityLogService.log(
+                user,
+                ActivityType.ROOM_UPDATED,
+                "Room Updated | RoomId: " + room.getId() +
+                        " | Type: " + room.getType() +
+                        " | Price: " + room.getBasePrice() +
+                        " | Capacity: " + room.getCapacity() +
+                        " | Total Count: " + room.getTotalCount() +
+                        " | HotelId: " + hotel.getId() +
+                        " | Hotel Name: " + hotel.getName()
+        );
         return modelMapper.map(room, RoomDto.class);
     }
 }

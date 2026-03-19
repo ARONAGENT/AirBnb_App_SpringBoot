@@ -1,6 +1,8 @@
 package com.majorproject.airbnbApp.tool;
 
 import com.majorproject.airbnbApp.dtos.booking.BookingDto;
+import com.majorproject.airbnbApp.dtos.hotel.HotelPriceDto;
+import com.majorproject.airbnbApp.dtos.hotel.HotelSearchRequest;
 import com.majorproject.airbnbApp.dtos.user.UserDto;
 
 import com.majorproject.airbnbApp.dtos.xpdtos.LeaderboardResponseDto;
@@ -8,6 +10,7 @@ import com.majorproject.airbnbApp.dtos.xpdtos.PlaceVisitedDto;
 import com.majorproject.airbnbApp.dtos.xpdtos.XpResponseDto;
 import com.majorproject.airbnbApp.entities.User;
 import com.majorproject.airbnbApp.services.BookingService;
+import com.majorproject.airbnbApp.services.InventoryService;
 import com.majorproject.airbnbApp.services.UserService;
 import com.majorproject.airbnbApp.services.XpService;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +19,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static com.majorproject.airbnbApp.utils.AppUtils.getCurrentUser;
@@ -39,7 +43,7 @@ public class HotelAiTools {
     private final BookingService bookingService;
     private final UserService    userService;
     private final XpService      xpService;
-
+    private final InventoryService inventoryService;
     // ─────────────────────────────────────────────
     // TOOL 1 — Latest Bookings
     // ─────────────────────────────────────────────

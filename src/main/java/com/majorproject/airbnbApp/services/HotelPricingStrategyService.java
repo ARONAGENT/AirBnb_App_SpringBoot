@@ -2,12 +2,13 @@ package com.majorproject.airbnbApp.services;
 
 import com.majorproject.airbnbApp.dtos.strategyDto.*;
 import com.majorproject.airbnbApp.entities.Holiday;
+import com.majorproject.airbnbApp.entities.User;
 
 import java.util.List;
 
 public interface HotelPricingStrategyService {
 
-    PricingStrategyResponseDto createCustomStrategy(CustomStrategyRequestDto dto);
+    void createCustomStrategy(CustomStrategyRequestDto dto, User manager);
 
     List<PricingStrategyResponseDto> getAvailableStrategies();
 

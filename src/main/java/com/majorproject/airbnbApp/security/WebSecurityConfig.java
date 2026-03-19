@@ -45,8 +45,13 @@ public class WebSecurityConfig {
                         .requestMatchers("/webhook/payment").permitAll()
                         .requestMatchers("/superUser/**").hasRole("SUPER_USER")   // ✅ NEW// ⭐ ADD THIS
                         .requestMatchers("/admin/**").hasRole("HOTEL_MANAGER")
+                        .requestMatchers("/approvals/strategy").hasRole("HOTEL_MANAGER")
                         .requestMatchers("/bookings/**").authenticated()
                         .requestMatchers("/users/**").authenticated()
+                        .requestMatchers(
+                                "/approvals/manager-role",
+                                "/approvals/my"
+                        ).authenticated()
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",

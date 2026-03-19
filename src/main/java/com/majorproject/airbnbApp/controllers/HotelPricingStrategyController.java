@@ -35,16 +35,16 @@ public class HotelPricingStrategyController {
     private final HotelRepository hotelRepository;
     private final HotelMinPriceRepository hotelMinPriceRepository;
 
-    // POST /admin/strategies/custom
-    @PostMapping("/strategies/custom")
-    @Operation(
-            summary = "Create Custom Pricing Strategy",
-            description = "Allows admin to create a custom pricing strategy that can later be assigned to hotels."
-    )
-    public ResponseEntity<PricingStrategyResponseDto> createCustomStrategy(
-            @RequestBody CustomStrategyRequestDto dto) {
-        return ResponseEntity.ok(hotelPricingStrategyService.createCustomStrategy(dto));
-    }
+//    // POST /admin/strategies/custom
+//    @PostMapping("/strategies/custom")
+//    @Operation(
+//            summary = "Create Custom Pricing Strategy",
+//            description = "Allows admin to create a custom pricing strategy that can later be assigned to hotels."
+//    )
+//    public ResponseEntity<PricingStrategyResponseDto> createCustomStrategy(
+//            @RequestBody CustomStrategyRequestDto dto) {
+//        return ResponseEntity.ok(hotelPricingStrategyService.createCustomStrategy(dto));
+//    }
 
     // GET /admin/strategies
     @GetMapping("/strategies")

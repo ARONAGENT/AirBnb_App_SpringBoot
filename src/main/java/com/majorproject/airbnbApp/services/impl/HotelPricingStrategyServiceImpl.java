@@ -31,8 +31,7 @@ public class HotelPricingStrategyServiceImpl implements HotelPricingStrategyServ
 
     // ── 1. Manager creates a custom strategy ─────────────────────────────
     @Override
-    public PricingStrategyResponseDto createCustomStrategy(CustomStrategyRequestDto dto) {
-        User currentManager = getCurrentUser();
+    public void createCustomStrategy(CustomStrategyRequestDto dto,User manager) {
 
         // Edge: strategy name must not be blank
         if (dto.getStrategyName() == null || dto.getStrategyName().isBlank()) {
@@ -55,12 +54,11 @@ public class HotelPricingStrategyServiceImpl implements HotelPricingStrategyServ
         strategy.setStrategyName(dto.getStrategyName().toUpperCase());
         strategy.setMultiplicationFactor(dto.getMultiplicationFactor());
         strategy.setIsDefault(false);
-        strategy.setCreatedByManager(currentManager);
+        strategy.setCreatedByManager(manager);
         strategy.setIsActive(true);
 
         PricingStrategy saved = pricingStrategyRepository.save(strategy);
-        log.info("Custom strategy '{}' created by manager ID: {}", saved.getStrategyName(), currentManager.getId());
-        return toResponseDto(saved);
+        log.info("Custom strategy '{}' created by manager ID: {}", saved.getStrategyName(), manager.getId());
     }
 
     // ── 2. Get all strategies available to logged-in manager ─────────────

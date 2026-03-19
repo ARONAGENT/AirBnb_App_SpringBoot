@@ -3,6 +3,7 @@ package com.majorproject.airbnbApp.services.impl;
 import com.majorproject.airbnbApp.dtos.booking.GuestDto;
 import com.majorproject.airbnbApp.entities.Guest;
 import com.majorproject.airbnbApp.entities.User;
+import com.majorproject.airbnbApp.entities.enums.ActivityType;
 import com.majorproject.airbnbApp.repositories.GuestRepository;
 import com.majorproject.airbnbApp.services.GuestService;
 import jakarta.persistence.EntityNotFoundException;
@@ -28,6 +29,7 @@ public class GuestServiceImpl implements GuestService {
 
     private final GuestRepository guestRepository;
     private final ModelMapper     modelMapper;
+    private final UserActivityLogService userActivityLogService;
 
     private static final String GUEST_CACHE = "guests";
 
@@ -72,6 +74,16 @@ public class GuestServiceImpl implements GuestService {
         Guest saved = guestRepository.save(guest);
         log.info("Guest saved id={}", saved.getId());
         // Also manually evict the user list since SpEL on @Caching evict can still fail
+
+        userActivityLogService.log(
+                user,
+                ActivityType.GUEST_CREATED,
+                "Guest Added | GuestId: " + saved.getId() +
+                        " | Name: " + saved.getName() +
+                        (saved.getAge() != null ? " | Age: " + saved.getAge() : "") +
+                        (saved.getGender() != null ? " | Gender: " + saved.getGender() : "") +
+                        " | Added By UserId: " + user.getId()
+        );
         return modelMapper.map(saved, GuestDto.class);
     }
 
@@ -102,6 +114,15 @@ public class GuestServiceImpl implements GuestService {
         guest.setUser(user);
         guest.setId(guestId);
         guestRepository.save(guest);
+        userActivityLogService.log(
+                user,
+                ActivityType.GUEST_UPDATED,
+                "Guest Updated | GuestId: " + guest.getId() +
+                        " | Name: " + guest.getName() +
+                        (guest.getAge() != null ? " | Age: " + guest.getAge() : "") +
+                        (guest.getGender() != null ? " | Gender: " + guest.getGender() : "") +
+                        " | Updated By UserId: " + user.getId()
+        );
     }
 
     @Override
@@ -114,5 +135,12 @@ public class GuestServiceImpl implements GuestService {
         if (!user.equals(guest.getUser()))
             throw new AccessDeniedException("Not the owner of guest: " + guestId);
         guestRepository.deleteById(guestId);
+        userActivityLogService.log(
+                user,
+                ActivityType.GUEST_DELETED,
+                "Guest Deleted | GuestId: " + guest.getId() +
+                        " | Name: " + guest.getName() +
+                        " | Deleted By UserId: " + user.getId()
+        );
     }
 }

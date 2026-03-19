@@ -1,7 +1,7 @@
 package com.majorproject.airbnbApp.controllers;
 
+import com.majorproject.airbnbApp.dtos.approval.ApprovalRequestDto;
 import com.majorproject.airbnbApp.dtos.booking.BookingDto;
-import com.majorproject.airbnbApp.dtos.hotel.HotelApprovalRequestDto;
 import com.majorproject.airbnbApp.dtos.hotel.HotelDto;
 import com.majorproject.airbnbApp.dtos.hotel.HotelReportDto;
 import com.majorproject.airbnbApp.services.BookingService;
@@ -15,6 +15,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.majorproject.airbnbApp.dtos.approval.ApprovalRequestDto;
+
 
 import java.time.LocalDate;
 import java.util.List;
@@ -91,7 +93,7 @@ public class HotelController {
             description = "Activates the specified hotel, making it available for bookings"
     )
     @PatchMapping("/{id}")
-    public ResponseEntity<HotelApprovalRequestDto> activateHotel(@PathVariable Long id) {
+    public ResponseEntity<ApprovalRequestDto> activateHotel(@PathVariable Long id) {
         return ResponseEntity.ok(hotelService.activateHotel(id));
     }
 
