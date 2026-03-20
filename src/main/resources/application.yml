@@ -1,6 +1,26 @@
 spring:
   application:
     name: airbnbApp
+    logo-url: https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&q=80&w=100
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${oauth_google_id}
+            client-secret: ${oauth_google_secret}
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${mail_username} # your Gmail address
+    password: ${mail_password}   # your Gmail App Password (NOT your real password)
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
 
   datasource:
     url: ${db_url}
@@ -74,4 +94,6 @@ logging:
     default-property-inclusion: non_null
 
 
+deploy:
+  env: development
 

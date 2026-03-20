@@ -12,4 +12,8 @@ public interface UserService {
     UserDto getMyProfile(Long userId);
 
     void updateProfile(Long userId, ProfileUpdateRequestDto dto);
+
+    User findByEmail(String email);
+
+    User save(User userEntity);
 }

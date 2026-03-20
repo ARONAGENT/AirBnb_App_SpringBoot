@@ -7,6 +7,7 @@ import com.majorproject.airbnbApp.entities.User;
 import com.majorproject.airbnbApp.entities.enums.ActivityType;
 import com.majorproject.airbnbApp.entities.enums.Role;
 import com.majorproject.airbnbApp.exceptions.ResourceNotFoundException;
+import com.majorproject.airbnbApp.notification.EmailService;
 import com.majorproject.airbnbApp.repositories.UserRepository;
 import com.majorproject.airbnbApp.services.impl.UserActivityLogService;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,8 @@ public class Auth_Service {
     private final PasswordEncoder passwordEncoder;
     private final JWT_Service jwtService;
     private final AuthenticationManager authenticationManager;
-    private final UserActivityLogService activityLogService; // ← add this
+    private final UserActivityLogService activityLogService;
+    private final EmailService emailService;// ← add this
 
 
     public UserDto signUp(SignUpRequestDto signUpRequestDto) {
@@ -46,6 +48,8 @@ public class Auth_Service {
         newUser = userRepository.save(newUser);
 
         activityLogService.log(newUser, ActivityType.LOGIN, "Account created");
+        // ✅ Send welcome email only for brand-new Google users
+        emailService.sendWelcomeEmail(newUser);
         return modelMapper.map(newUser, UserDto.class);
     }
 

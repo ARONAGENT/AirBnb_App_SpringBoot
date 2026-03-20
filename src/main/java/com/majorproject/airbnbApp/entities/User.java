@@ -3,15 +3,13 @@ package com.majorproject.airbnbApp.entities;
 import com.majorproject.airbnbApp.entities.enums.Gender;
 import com.majorproject.airbnbApp.entities.enums.Role;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -20,6 +18,9 @@ import java.util.stream.Collectors;
 @Setter
 @Entity
 @Table(name = "app_user")
+@Builder
+@NoArgsConstructor   // ← Lombok needs this when @Builder is present
+@AllArgsConstructor  // ← Lombok needs this when @Builder is present
 public class User implements UserDetails {
 
     @Id
@@ -32,7 +33,8 @@ public class User implements UserDetails {
     @Column(unique = true)
     private String email;
 
-    @Column(nullable = false)
+    // ✅ FIX 1: nullable = true — Google users have no password
+    @Column(nullable = true)
     private String password;
 
     @ElementCollection(fetch = FetchType.EAGER)
@@ -45,12 +47,16 @@ public class User implements UserDetails {
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
+    // ✅ FIX 2: active defaults to true so Google users are immediately active
+    @Builder.Default
     @Column(nullable = false, columnDefinition = "boolean default true")
-    private Boolean active;
+    private Boolean active = true;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (roles == null) return Set.of();
         return roles.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_"+role.name()))
+                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
                 .collect(Collectors.toSet());
     }
 
@@ -60,8 +66,13 @@ public class User implements UserDetails {
     }
 
     @Override
+    public String getPassword() {
+        return password; // null is fine for OAuth2 users — Spring Security won't check it
+    }
+
+    @Override
     public boolean isEnabled() {
-        return active;
+        return active != null && active;
     }
 
     @Override

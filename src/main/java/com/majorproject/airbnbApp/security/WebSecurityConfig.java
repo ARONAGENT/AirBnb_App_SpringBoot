@@ -1,5 +1,6 @@
 package com.majorproject.airbnbApp.security;
 
+import com.majorproject.airbnbApp.security.handlers.OAuth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -33,6 +34,7 @@ public class WebSecurityConfig {
     private HandlerExceptionResolver handlerExceptionResolver;
 
     private final JWT_Auth_Filter jwtAuthFilter;
+    private final OAuth2SuccessHandler auth2SuccessHandler;
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
 
@@ -58,7 +60,12 @@ public class WebSecurityConfig {
                                 "/swagger-ui.html"
                         ).permitAll()
                         .requestMatchers("/auth/login", "/auth/signup","/auth/refresh").permitAll()
+                        .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .anyRequest().authenticated()
+                )
+                .oauth2Login(oauth -> oauth
+                        .loginPage("http://localhost:8080/login")
+                        .successHandler(auth2SuccessHandler)
                 )
                 .exceptionHandling(exHandlingConfig -> exHandlingConfig.accessDeniedHandler(accessDeniedHandler()));
 

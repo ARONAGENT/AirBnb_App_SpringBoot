@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Booking Confirmed</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: #f0f4f8;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            color: #1a202c;
+        }
+
+        .wrapper {
+            max-width: 620px;
+            margin: 36px auto;
+            background: #f0f4f8;
+            padding: 0 16px 32px;
+        }
+
+        /* ── Brand ── */
+        .brand {
+            text-align: center;
+            padding: 24px 0 20px;
+        }
+        .brand-name {
+            font-size: 22px;
+            font-weight: 900;
+            color: #1a202c;
+            letter-spacing: -0.5px;
+        }
+        .brand-name span { color: #0d9488; }
+
+        /* ── Hero card ── */
+        .hero-card {
+            background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%);
+            border-radius: 20px 20px 0 0;
+            padding: 44px 36px 40px;
+            text-align: center;
+        }
+        .check-wrap {
+            width: 72px;
+            height: 72px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            margin: 0 auto 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            line-height: 72px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        .confirmed-label {
+            display: inline-block;
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.35);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            padding: 5px 16px;
+            border-radius: 20px;
+            margin-bottom: 14px;
+        }
+        .hero-card h1 {
+            color: #ffffff;
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+        }
+        .hero-sub {
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+        .hero-sub strong { color: #ffffff; font-weight: 700; }
+
+        /* ── Tear strip ── */
+        .tear {
+            background: #f0f4f8;
+            height: 22px;
+            display: flex;
+            align-items: center;
+        }
+        .tear-left, .tear-right {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #f0f4f8;
+            flex-shrink: 0;
+            margin: 0 -1px;
+            border: 1px solid #e2e8f0;
+        }
+        .tear-line {
+            flex: 1;
+            border-top: 2px dashed #cbd5e0;
+            background: #ffffff;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .tear-line-inner {
+            width: 100%;
+            border-top: 2px dashed #cbd5e0;
+        }
+
+        /* ── Ticket body ── */
+        .ticket {
+            background: #ffffff;
+            border-left: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+        }
+
+        /* Hotel row */
+        .hotel-row {
+            padding: 24px 32px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .hotel-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.3px;
+            margin-bottom: 4px;
+        }
+        .hotel-loc {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        .bid-tag {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            color: #15803d;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 8px 16px;
+            border-radius: 10px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* Dates */
+        .dates-row {
+            display: flex;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .date-box {
+            flex: 1;
+            padding: 22px 24px;
+            text-align: center;
+        }
+        .date-box + .date-box {
+            border-left: 1px solid #f1f5f9;
+        }
+        .d-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+        .d-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.3px;
+            margin-bottom: 4px;
+        }
+        .d-time {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .nights-box {
+            padding: 22px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-left: 1px solid #f1f5f9;
+            border-right: 1px solid #f1f5f9;
+            min-width: 70px;
+            background: #f8fafc;
+        }
+        .n-num {
+            font-size: 26px;
+            font-weight: 900;
+            color: #0d9488;
+            line-height: 1;
+        }
+        .n-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        /* Detail grid */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .d-cell {
+            padding: 18px 24px;
+        }
+        .d-cell:nth-child(1),
+        .d-cell:nth-child(2) { border-bottom: 1px solid #f1f5f9; }
+        .d-cell:nth-child(odd) { border-right: 1px solid #f1f5f9; }
+        .d-cell-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #94a3b8;
+            margin-bottom: 6px;
+        }
+        .d-cell-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .status-ok {
+            color: #059669;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #059669;
+            display: inline-block;
+        }
+
+        /* Amount */
+        .amount-row {
+            padding: 22px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f1f5f9;
+            background: #f8faff;
+        }
+        .amt-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #94a3b8;
+            margin-bottom: 3px;
+        }
+        .amt-sub { font-size: 11px; color: #cbd5e1; }
+        .amt-value {
+            font-size: 32px;
+            font-weight: 900;
+            color: #0d9488;
+            letter-spacing: -1px;
+        }
+
+        /* Guests */
+        .guests-section {
+            padding: 18px 28px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .g-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+        .g-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .g-chip {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 13px;
+            border-radius: 20px;
+        }
+
+        /* Barcode */
+        .barcode-section {
+            padding: 26px 32px;
+            text-align: center;
+            border-bottom: 2px dashed #e2e8f0;
+            background: #fafafa;
+        }
+        .bc-box {
+            display: inline-block;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 22px 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .bc-bars {
+            display: flex;
+            gap: 2px;
+            align-items: flex-end;
+            height: 52px;
+        }
+        .b { background: #1e293b; border-radius: 1px; }
+        .bc-num {
+            font-size: 10px;
+            font-family: 'Courier New', monospace;
+            color: #64748b;
+            margin-top: 7px;
+            letter-spacing: 3px;
+        }
+        .bc-hint {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        /* Ticket bottom rounded corners */
+        .ticket-bottom {
+            background: #ffffff;
+            border-left: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            border-radius: 0 0 20px 20px;
+            overflow: hidden;
+        }
+
+        /* Info rows */
+        .info-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 18px 28px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .i-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            font-size: 16px;
+            line-height: 38px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .i-icon.teal { background: #f0fdfa; border: 1px solid #99f6e4; }
+        .i-icon.amber { background: #fffbeb; border: 1px solid #fde68a; }
+        .i-icon.blue  { background: #eff6ff; border: 1px solid #bfdbfe; }
+        .i-text h4 {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 3px;
+        }
+        .i-text p {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+        .i-text a { color: #0d9488; text-decoration: none; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 28px 16px 8px;
+        }
+        .footer p {
+            font-size: 11px;
+            color: #94a3b8;
+            line-height: 1.8;
+        }
+        .footer strong { color: #64748b; }
+        .footer a { color: #0d9488; text-decoration: none; }
+        .footer-links {
+            margin-top: 14px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .f-link {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 5px 13px;
+            border-radius: 20px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+
+    <!-- Brand -->
+    <div class="brand">
+        <span class="brand-name">Stay<span>Scape</span></span>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero-card">
+        <div class="check-wrap">✓</div>
+        <div class="confirmed-label">✦ Payment Received · Booking Confirmed</div>
+        <h1>You're all set!</h1>
+        <p class="hero-sub">
+            Hi <strong th:text="${name}">Rohan</strong>, your stay at
+            <strong th:text="${hotelName}">The Grand Hotel</strong> is confirmed.<br/>
+            Your e-ticket is below — save or screenshot it.
+        </p>
+    </div>
+
+    <!-- Tear -->
+    <div class="tear">
+        <div class="tear-left"></div>
+        <div class="tear-line"><div class="tear-line-inner"></div></div>
+        <div class="tear-right"></div>
+    </div>
+
+    <!-- Ticket -->
+    <div class="ticket">
+
+        <!-- Hotel + ID -->
+        <div class="hotel-row">
+            <div>
+                <div class="hotel-name" th:text="${hotelName}">The Grand Hotel</div>
+                <div class="hotel-loc" th:text="'📍 ' + ${hotelCity} + (${hotelAddress} != null ? ', ' + ${hotelAddress} : '')">📍 Tokyo, Japan</div>
+            </div>
+            <div class="bid-tag" th:text="'Booking #' + ${bookingId}">Booking #1042</div>
+        </div>
+
+        <!-- Dates -->
+        <div class="dates-row">
+            <div class="date-box">
+                <div class="d-label">Check-in</div>
+                <div class="d-value" th:text="${checkIn}">10 Jun 2025</div>
+                <div class="d-time">From 2:00 PM</div>
+            </div>
+            <div class="nights-box">
+                <div class="n-num" th:text="${nights}">3</div>
+                <div class="n-label" th:text="${nights} == 1 ? 'Night' : 'Nights'">Nights</div>
+            </div>
+            <div class="date-box">
+                <div class="d-label">Check-out</div>
+                <div class="d-value" th:text="${checkOut}">13 Jun 2025</div>
+                <div class="d-time">By 11:00 AM</div>
+            </div>
+        </div>
+
+        <!-- Details -->
+        <div class="detail-grid">
+            <div class="d-cell">
+                <div class="d-cell-label">Room Type</div>
+                <div class="d-cell-value" th:text="${roomType}">Deluxe Suite</div>
+            </div>
+            <div class="d-cell">
+                <div class="d-cell-label">Rooms Booked</div>
+                <div class="d-cell-value" th:text="${roomCount} + (${roomCount} == 1 ? ' Room' : ' Rooms')">1 Room</div>
+            </div>
+            <div class="d-cell">
+                <div class="d-cell-label">Primary Guest</div>
+                <div class="d-cell-value" th:text="${name}">Rohan Uke</div>
+            </div>
+            <div class="d-cell">
+                <div class="d-cell-label">Status</div>
+                <div class="d-cell-value status-ok">
+                    <span class="status-dot"></span> Confirmed
+                </div>
+            </div>
+        </div>
+
+        <!-- Amount -->
+        <div class="amount-row">
+            <div>
+                <div class="amt-label">Total Amount Paid</div>
+                <div class="amt-sub">Inclusive of all taxes</div>
+            </div>
+            <div class="amt-value" th:text="'₹' + ${#numbers.formatDecimal(amount, 1, 'COMMA', 2, 'POINT')}">₹12,500.00</div>
+        </div>
+
+        <!-- Guests -->
+        <div class="guests-section" th:if="${guests != null and guests.size() > 0}">
+            <div class="g-label">Guests</div>
+            <div class="g-chips">
+                <span th:each="guest : ${guests}"
+                      class="g-chip"
+                      th:text="'👤 ' + ${guest.name} + '  ·  ' + ${guest.age} + ' yrs'">
+                    👤 Guest · 25 yrs
+                </span>
+            </div>
+        </div>
+
+        <!-- Barcode -->
+        <div class="barcode-section">
+            <div class="bc-box">
+                <div class="bc-bars">
+                    <div class="b" style="width:2px;height:52px;"></div><div class="b" style="width:1px;height:40px;"></div>
+                    <div class="b" style="width:3px;height:52px;"></div><div class="b" style="width:1px;height:34px;"></div>
+                    <div class="b" style="width:2px;height:52px;"></div><div class="b" style="width:1px;height:46px;"></div>
+                    <div class="b" style="width:4px;height:52px;"></div><div class="b" style="width:1px;height:38px;"></div>
+                    <div class="b" style="width:2px;height:52px;"></div><div class="b" style="width:1px;height:52px;"></div>
+                    <div class="b" style="width:3px;height:44px;"></div><div class="b" style="width:1px;height:52px;"></div>
+                    <div class="b" style="width:2px;height:48px;"></div><div class="b" style="width:4px;height:52px;"></div>
+                    <div class="b" style="width:1px;height:34px;"></div><div class="b" style="width:2px;height:52px;"></div>
+                    <div class="b" style="width:1px;height:52px;"></div><div class="b" style="width:3px;height:38px;"></div>
+                    <div class="b" style="width:1px;height:52px;"></div><div class="b" style="width:2px;height:44px;"></div>
+                    <div class="b" style="width:1px;height:52px;"></div><div class="b" style="width:4px;height:48px;"></div>
+                    <div class="b" style="width:1px;height:52px;"></div><div class="b" style="width:2px;height:34px;"></div>
+                    <div class="b" style="width:1px;height:52px;"></div><div class="b" style="width:3px;height:52px;"></div>
+                    <div class="b" style="width:1px;height:42px;"></div><div class="b" style="width:2px;height:52px;"></div>
+                    <div class="b" style="width:4px;height:38px;"></div><div class="b" style="width:1px;height:52px;"></div>
+                    <div class="b" style="width:2px;height:46px;"></div><div class="b" style="width:1px;height:52px;"></div>
+                    <div class="b" style="width:3px;height:40px;"></div><div class="b" style="width:2px;height:52px;"></div>
+                    <div class="b" style="width:1px;height:34px;"></div><div class="b" style="width:4px;height:52px;"></div>
+                    <div class="b" style="width:1px;height:52px;"></div><div class="b" style="width:2px;height:44px;"></div>
+                    <div class="b" style="width:1px;height:42px;"></div><div class="b" style="width:3px;height:52px;"></div>
+                </div>
+                <div class="bc-num" th:text="'SS-' + ${bookingId} + '-STY-2025'">SS-1042-STY-2025</div>
+            </div>
+            <div class="bc-hint">📱 Show this barcode at hotel check-in</div>
+        </div>
+
+    </div>
+
+    <!-- Info rows (rounded bottom) -->
+    <div class="ticket-bottom">
+        <div class="info-row">
+            <div class="i-icon teal">🔑</div>
+            <div class="i-text">
+                <h4>Check-in Instructions</h4>
+                <p>Show this email or your Booking ID at the front desk. Check-in from 2:00 PM. Early check-in subject to availability.</p>
+            </div>
+        </div>
+        <div class="info-row">
+            <div class="i-icon amber">⚠️</div>
+            <div class="i-text">
+                <h4>Cancellation &amp; Refund</h4>
+                <p>Cancel anytime from your <a href="http://localhost:8080/my-bookings">bookings dashboard</a>. Stripe refunds process in 5–7 business days.</p>
+            </div>
+        </div>
+        <div class="info-row">
+            <div class="i-icon blue">💬</div>
+            <div class="i-text">
+                <h4>Need Help?</h4>
+                <p>Reply to this email or visit your <a href="http://localhost:8080/my-bookings">dashboard</a>. We respond within 24 hours.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>
+            Sent to <strong th:text="${email}">user@gmail.com</strong> ·
+            © 2025 <span th:text="${appName}">StayScape</span>. All rights reserved.
+        </p>
+        <div class="footer-links">
+            <a href="http://localhost:8080" class="f-link">🌐 Website</a>
+            <a href="http://localhost:8080/my-bookings" class="f-link">📋 My Bookings</a>
+            <a href="http://localhost:8080/leaderboard" class="f-link">🏆 Leaderboard</a>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

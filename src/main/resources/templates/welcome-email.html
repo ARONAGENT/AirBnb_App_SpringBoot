@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Welcome</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .wrapper { max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+        .header { background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%); padding: 48px 40px; text-align: center; }
+        .header-icon { width: 64px; height: 64px; background: rgba(255,255,255,0.15); border-radius: 16px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 32px; line-height: 64px; }
+        .header h1 { color: #ffffff; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+        .header p { color: rgba(255,255,255,0.75); font-size: 15px; margin-top: 8px; }
+        .body { padding: 48px 40px; }
+        .greeting { font-size: 22px; font-weight: 600; color: #111827; margin-bottom: 16px; }
+        .text { font-size: 15px; color: #6b7280; line-height: 1.7; margin-bottom: 16px; }
+        .features { background: #f9fafb; border-radius: 12px; padding: 24px; margin: 28px 0; }
+        .feature { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+        .feature:last-child { margin-bottom: 0; }
+        .feature-icon { width: 36px; height: 36px; border-radius: 10px; background: #ccfbf1; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; line-height: 36px; text-align: center; }
+        .feature-text h3 { font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 2px; }
+        .feature-text p { font-size: 13px; color: #9ca3af; }
+        .cta-btn { display: block; background: linear-gradient(135deg, #0f766e, #134e4a); color: #ffffff !important; text-decoration: none; text-align: center; padding: 16px 32px; border-radius: 12px; font-size: 15px; font-weight: 600; margin: 32px 0; }
+        .footer { background: #f9fafb; border-top: 1px solid #e5e7eb; padding: 28px 40px; text-align: center; }
+        .footer p { font-size: 12px; color: #9ca3af; line-height: 1.6; }
+        .footer a { color: #0f766e; text-decoration: none; }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-icon">🏨</div>
+        <h1 th:text="'Welcome to ' + ${appName} + '!'">Welcome to StayScape!</h1>
+        <p>Your travel journey starts here</p>
+    </div>
+
+    <!-- Body -->
+    <div class="body">
+        <p class="greeting" th:text="'Hey ' + ${name} + ' 👋'">Hey Rohan 👋</p>
+
+        <p class="text">
+            We're thrilled to have you on board! You've successfully signed in with Google
+            and your account is all set up and ready to go.
+        </p>
+
+        <p class="text">
+            Here's what you can do with <span th:text="${appName}">StayScape</span>:
+        </p>
+
+        <div class="features">
+            <div class="feature">
+                <span class="feature-icon">🔍</span>
+                <div class="feature-text">
+                    <h3>Search Hotels</h3>
+                    <p>Browse thousands of hotels across 190+ countries</p>
+                </div>
+            </div>
+            <div class="feature">
+                <span class="feature-icon">⚡</span>
+                <div class="feature-text">
+                    <h3>Book with Nova AI</h3>
+                    <p>Let our AI assistant handle the entire booking for you</p>
+                </div>
+            </div>
+            <div class="feature">
+                <span class="feature-icon">🏆</span>
+                <div class="feature-text">
+                    <h3>Earn XP &amp; Climb the Leaderboard</h3>
+                    <p>Every stay earns you XP — become a Legendary Explorer</p>
+                </div>
+            </div>
+        </div>
+
+        <a href="http://localhost:8080" class="cta-btn">Start Exploring →</a>
+
+        <p class="text">
+            If you have any questions, just reply to this email — we're always happy to help.
+        </p>
+
+        <p class="text">
+            Happy travels,<br/>
+            <strong th:text="'The ' + ${appName} + ' Team'">The StayScape Team</strong>
+        </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>
+            You received this email because you signed up at
+            <a href="http://localhost:8080" th:text="${appName}">StayScape</a>
+            using your Google account (<span th:text="${email}">user@gmail.com</span>).
+        </p>
+    </div>
+
+</div>
+</body>
+</html>

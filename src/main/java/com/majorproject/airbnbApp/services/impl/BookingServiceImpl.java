@@ -11,6 +11,7 @@ import com.majorproject.airbnbApp.entities.enums.ActivityType;
 import com.majorproject.airbnbApp.entities.enums.BookingStatus;
 import com.majorproject.airbnbApp.exceptions.ResourceNotFoundException;
 import com.majorproject.airbnbApp.exceptions.UnAuthorisedException;
+import com.majorproject.airbnbApp.notification.EmailService;
 import com.majorproject.airbnbApp.repositories.*;
 import com.majorproject.airbnbApp.services.BookingService;
 import com.majorproject.airbnbApp.services.CheckoutService;
@@ -41,6 +42,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -60,7 +62,8 @@ public class BookingServiceImpl implements BookingService {
     private final CheckoutService        checkoutService;
     private final PricingService         pricingService;
     private final XpService              xpService;
-    private final UserActivityLogService activityLogService;   // ← NEW
+    private final UserActivityLogService activityLogService;
+    private  final EmailService emailService;// ← NEW
 
 
     private static final String BOOKING_CACHE = "bookings";
@@ -271,6 +274,11 @@ public class BookingServiceImpl implements BookingService {
                         booking.getHotel().getName(),
                         booking.getAmount())
         );
+
+        // ✅ Force-load guests while session is still open, then send email
+        Set<Guest> loadedGuests = new java.util.HashSet<>(booking.getGuests());
+        booking.setGuests(loadedGuests);
+        emailService.sendBookingConfirmationEmail(booking);
 
         try {
             XpResponseDto xp = xpService.awardBookingXp(
