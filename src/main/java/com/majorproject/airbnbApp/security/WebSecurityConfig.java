@@ -61,6 +61,7 @@ public class WebSecurityConfig {
                         ).permitAll()
                         .requestMatchers("/auth/login", "/auth/signup","/auth/refresh").permitAll()
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
+                        .requestMatchers("/recommendations").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth -> oauth

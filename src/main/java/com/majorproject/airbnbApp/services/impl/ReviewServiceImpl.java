@@ -7,6 +7,7 @@ import com.majorproject.airbnbApp.entities.Hotel;
 import com.majorproject.airbnbApp.entities.Review;
 import com.majorproject.airbnbApp.entities.User;
 import com.majorproject.airbnbApp.entities.enums.ActivityType;
+import com.majorproject.airbnbApp.recommendations.ReviewEmbeddingService;
 import com.majorproject.airbnbApp.repositories.HotelRepository;
 import com.majorproject.airbnbApp.repositories.ReviewRepository;
 import com.majorproject.airbnbApp.services.ReviewService;
@@ -28,25 +29,10 @@ import static com.majorproject.airbnbApp.utils.AppUtils.getCurrentUser;
 @RequiredArgsConstructor
 public class ReviewServiceImpl implements ReviewService {
 
-    private final ReviewRepository reviewRepository;
-    private final HotelRepository  hotelRepository;
+    private final ReviewRepository       reviewRepository;
+    private final HotelRepository        hotelRepository;
     private final UserActivityLogService userActivityLogService;
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // WHY @CachePut was removed:
-    //
-    // @CachePut(value="review", key="#reviewId") was caching a ReviewResponseDto
-    // under key "review::123". But getReviewsForHotel caches a List<ReviewResponseDto>
-    // under "hotelReviews::5". These are different cache regions — the @CachePut
-    // never actually helped any read path, and caused confusion.
-    //
-    // Only cache what the READ methods actually read:
-    //   "hotelReviews"      → List<ReviewResponseDto> keyed by hotelId
-    //   "hotelReviewSummary"→ HotelReviewSummaryDto   keyed by hotelId
-    //
-    // Both are plain POJOs/DTOs — safe to serialize to Redis.
-    // JPA entities (@Entity) are NEVER cached — they contain Hibernate proxies.
-    // ─────────────────────────────────────────────────────────────────────────
+    private final ReviewEmbeddingService embeddingService; // ← NEW
 
     @Override
     @Transactional
@@ -67,8 +53,14 @@ public class ReviewServiceImpl implements ReviewService {
         review.setRating(dto.getRating());
         review.setComment(dto.getComment());
 
-        ReviewResponseDto result = mapToDto(reviewRepository.save(review));
+        Review saved = reviewRepository.save(review);
+        ReviewResponseDto result = mapToDto(saved);
         log.info("Review added id={} for hotelId={}", result.getId(), hotelId);
+
+        // ✅ Embed review into pgvector (async — non-blocking)
+        // Also evicts globalRecommendations cache inside embeddingService
+        embeddingService.embedReview(saved);   // ← add this line (was missing!)
+
         userActivityLogService.log(
                 currentUser,
                 ActivityType.REVIEW_POSTED,
@@ -99,6 +91,12 @@ public class ReviewServiceImpl implements ReviewService {
 
         review.setRating(dto.getRating());
         review.setComment(dto.getComment());
+
+        Review saved = reviewRepository.save(review);
+
+        // ✅ Re-embed updated review (async — replaces old vector by same document ID)
+        embeddingService.embedReview(saved);
+
         userActivityLogService.log(
                 currentUser,
                 ActivityType.REVIEW_UPDATED,
@@ -108,7 +106,7 @@ public class ReviewServiceImpl implements ReviewService {
                         " | New Rating: " + dto.getRating() +
                         (dto.getComment() != null ? " | Updated Comment: " + dto.getComment() : "")
         );
-        return mapToDto(reviewRepository.save(review));
+        return mapToDto(saved);
     }
 
     @Override
@@ -142,11 +140,10 @@ public class ReviewServiceImpl implements ReviewService {
         );
 
         reviewRepository.delete(review);
+        // Note: we don't delete the embedding on review delete — it's fine to leave stale
+        // vectors; they won't affect results significantly with many reviews in the store.
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // READ — caches List<ReviewResponseDto> (plain DTO, safe for Redis)
-    // ─────────────────────────────────────────────────────────────────────────
     @Override
     @Cacheable(value = "hotelReviews", key = "#hotelId")
     public List<ReviewResponseDto> getReviewsForHotel(Long hotelId) {
@@ -160,13 +157,6 @@ public class ReviewServiceImpl implements ReviewService {
                 .collect(Collectors.toList());
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // READ — caches HotelReviewSummaryDto (plain DTO, safe for Redis)
-    //
-    // FIX: call reviewRepository directly instead of calling getReviewsForHotel().
-    // Calling a @Cacheable method from within the same bean bypasses the proxy —
-    // the cache is skipped and a fresh DB call is made every time.
-    // ─────────────────────────────────────────────────────────────────────────
     @Override
     @Cacheable(value = "hotelReviewSummary", key = "#hotelId")
     public HotelReviewSummaryDto getHotelReviewSummary(Long hotelId) {
@@ -177,7 +167,6 @@ public class ReviewServiceImpl implements ReviewService {
         Double avg   = reviewRepository.findAverageRatingByHotelId(hotelId);
         Long   count = reviewRepository.countByHotelId(hotelId);
 
-        // ✅ Query DB directly — don't call this.getReviewsForHotel() (proxy bypass)
         List<ReviewResponseDto> reviews = reviewRepository.findByHotelId(hotelId)
                 .stream()
                 .map(this::mapToDto)

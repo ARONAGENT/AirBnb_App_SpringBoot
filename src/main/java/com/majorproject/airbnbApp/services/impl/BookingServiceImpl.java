@@ -12,6 +12,7 @@ import com.majorproject.airbnbApp.entities.enums.BookingStatus;
 import com.majorproject.airbnbApp.exceptions.ResourceNotFoundException;
 import com.majorproject.airbnbApp.exceptions.UnAuthorisedException;
 import com.majorproject.airbnbApp.notification.EmailService;
+import com.majorproject.airbnbApp.recommendations.ReviewEmbeddingService;
 import com.majorproject.airbnbApp.repositories.*;
 import com.majorproject.airbnbApp.services.BookingService;
 import com.majorproject.airbnbApp.services.CheckoutService;
@@ -64,6 +65,7 @@ public class BookingServiceImpl implements BookingService {
     private final XpService              xpService;
     private final UserActivityLogService activityLogService;
     private  final EmailService emailService;// ← NEW
+    private final ReviewEmbeddingService embeddingService;
 
 
     private static final String BOOKING_CACHE = "bookings";
@@ -279,6 +281,9 @@ public class BookingServiceImpl implements BookingService {
         Set<Guest> loadedGuests = new java.util.HashSet<>(booking.getGuests());
         booking.setGuests(loadedGuests);
         emailService.sendBookingConfirmationEmail(booking);
+
+        embeddingService.embedBooking(booking);
+
 
         try {
             XpResponseDto xp = xpService.awardBookingXp(
