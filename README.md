@@ -71,6 +71,10 @@ Built with modern software engineering principles, this application showcases JW
 
 <img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/3a116e53-cbea-40a2-ba8a-9a0bf0f2b1a8" />
 
+## 🕸️ Prompt Based Booking Demo
+
+https://github.com/user-attachments/assets/61ef0431-c2b5-47ef-96bc-99ab724669eb
+
 ---
 
 ## 🖥️ Application Screenshots
