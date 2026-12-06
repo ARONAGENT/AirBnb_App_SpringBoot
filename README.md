@@ -19,7 +19,7 @@
 
 ## 📋 Overview
 
-A robust, enterprise-grade hotel management and booking platform designed to handle **10,000+ hotels** with optimized dynamic pricing strategies. This system implements a monolithic architecture featuring an advanced **HotelMinPrice strategy** that efficiently manages **900,000+ records** (90 days × 10,000 hotels) for lightning-fast search operations.
+A robust, enterprise-grade hotel management and booking platform designed to handle **100+ hotels** with optimized dynamic pricing strategies. This system implements a monolithic architecture featuring an advanced **HotelMinPrice strategy** that efficiently manages **9000+ records** (90 days × 10,000 hotels) for lightning-fast search operations.
 
 Built with modern software engineering principles, this application showcases JWT authentication, role-based access control, real-time payment processing with Stripe webhooks, Decorator pattern for flexible pricing, comprehensive inventory management, intelligent cancellation policies, an AI-powered chatbot using RAG + pgvector, gamification with XP & leaderboards, real-time WebSocket communities, and a fully responsive React + TypeScript frontend.
 
